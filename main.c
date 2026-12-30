@@ -1,5 +1,6 @@
 #include "include/dualsense.h"
 #include <stdio.h>
+#include <stdint.h>
 #include <windows.h>
 
 static void hide_cursor(void) {
@@ -36,8 +37,20 @@ int main(void) {
     system("cls");
     hide_cursor();
 
+    uint8_t prev_left = 0;
+    uint8_t prev_right = 0;
+
     while (ds_update(&ds)) {
         reset_cursor();
+
+        uint8_t left_motor = (uint8_t)(ds.l2 * 255.0f);
+        uint8_t right_motor = (uint8_t)(ds.r2 * 255.0f);
+
+        if (left_motor != prev_left || right_motor != prev_right) {
+            ds_send_rumble(ds.hDevice, left_motor, right_motor);
+            prev_left = left_motor;
+            prev_right = right_motor;
+        }
 
         printf("Connection: %-9s | Battery: %2u/10 %s\n\n",
                ds.is_bluetooth ? "Bluetooth" : "USB",
@@ -78,6 +91,8 @@ int main(void) {
             break;
         }
     }
+
+    ds_send_rumble(ds.hDevice, 0, 0);
 
     show_cursor();
     ds_close(&ds);
